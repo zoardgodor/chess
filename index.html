@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sakk — Stockfish, két játékos, free mód</title>
+<meta name="description" content="Sakk a böngészőben: Stockfish ellen, két játékos egymás ellen, vagy teljesen szabad free mód. Sáncolás, gyalogátváltoztatás, teljes szabályrendszer. Statikus oldal, GitHub Pages-en is fut.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23131a22'/%3E%3Ctext x='32' y='47' font-size='40' text-anchor='middle' fill='%23f0b46b'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">♞</span>
+      <div class="brand-text">
+        <h1>Sakk</h1>
+        <p>Stockfish · két játékos · free mód</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn icon" id="soundBtn" type="button" aria-pressed="true" title="Hang be- és kikapcsolása">
+        <span aria-hidden="true">🔊</span><span class="sr-only">Hang</span>
+      </button>
+      <button class="btn ghost" id="flipBtn" type="button" title="Tábla tükrözése">Tükrözés</button>
+      <button class="btn primary" id="newTopBtn" type="button">Új játék</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="play-area">
+      <div class="player-strip" id="stripTop" aria-live="off"></div>
+
+      <div class="board-shell">
+        <div class="board" id="board" role="grid" aria-label="Sakk tábla"></div>
+      </div>
+
+      <div class="board-banner" id="boardBanner" hidden>
+        <div class="banner-inner">
+          <strong id="bannerTitle">Sakk-matt</strong>
+          <span id="bannerSub">Világos nyert.</span>
+          <button class="btn primary small" id="bannerNew" type="button">Új játék</button>
+        </div>
+      </div>
+
+      <div class="player-strip" id="stripBottom" aria-live="off"></div>
+
+      <div class="status-line">
+        <span class="turn-dot" id="turnDot" aria-hidden="true"></span>
+        <span id="statusText" aria-live="polite">Világos lép.</span>
+        <span class="engine-state" id="engineState"></span>
+      </div>
+    </section>
+
+    <aside class="panel">
+
+      <div class="card">
+        <h2>Játékmód</h2>
+        <div class="segmented" id="modeSeg" role="group" aria-label="Játékmód">
+          <button type="button" data-mode="ai" class="active">Stockfish</button>
+          <button type="button" data-mode="human">Két játékos</button>
+          <button type="button" data-mode="free">Free mód</button>
+        </div>
+        <p class="hint" id="modeHint"></p>
+
+        <div class="field" id="colorField">
+          <span class="field-label">Melyik színnel játszol?</span>
+          <div class="segmented small" id="colorSeg" role="group" aria-label="Szín választás">
+            <button type="button" data-color="w">Világos</button>
+            <button type="button" data-color="b">Sötét</button>
+            <button type="button" data-color="r">Véletlen</button>
+          </div>
+        </div>
+
+        <div class="field" id="levelField">
+          <label class="field-label" for="levelSel">Stockfish erőssége</label>
+          <select id="levelSel"></select>
+        </div>
+
+        <div id="engineAlert" class="alert" hidden>
+          <span id="engineAlertText"></span>
+          <button class="btn ghost small" id="engineRetry" type="button">Újrapróbálás</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Műveletek</h2>
+        <div class="action-grid">
+          <button class="btn" id="undoBtn" type="button">↶ Visszavonás</button>
+          <button class="btn" id="resignBtn" type="button">Feladás</button>
+          <button class="btn" id="startPosBtn" type="button" hidden>Alapállás</button>
+          <button class="btn" id="clearBoardBtn" type="button" hidden>Tábla törlése</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Lépések</h2>
+          <span class="muted" id="plyCount">0 lépés</span>
+        </div>
+        <ol class="movelist" id="moveList"></ol>
+        <p class="empty-note" id="emptyNote">Még nincs lépés. Kezdd a saját színeddel!</p>
+      </div>
+
+      <details class="card fen-card">
+        <summary>FEN / PGN</summary>
+        <textarea id="fenBox" readonly rows="3" spellcheck="false" aria-label="Aktuális FEN"></textarea>
+        <div class="action-grid">
+          <button class="btn" id="copyFenBtn" type="button">FEN másolása</button>
+          <button class="btn" id="pgnBtn" type="button">PGN letöltése</button>
+        </div>
+      </details>
+
+    </aside>
+  </main>
+
+  <footer class="foot">
+    Minden a böngésződben fut · Stockfish (WASM) és chess.js helyben tárolva · nincs szerver, nincs fiók
+  </footer>
+</div>
+
+<div class="promo" id="promoDialog" hidden>
+  <div class="promo-box" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
+    <h3 id="promoTitle">Mivé változzon a gyalog?</h3>
+    <div class="promo-options" id="promoOptions"></div>
+    <button class="btn ghost small" id="promoCancel" type="button">Mégse</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<noscript>
+  <p style="padding:24px;color:#fff">Ehhez az oldalhoz JavaScript szükséges.</p>
+</noscript>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
